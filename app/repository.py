@@ -3,6 +3,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import os
 import sqlite3
 from datetime import date, datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
@@ -11,6 +12,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
+from . import supabase_backend
 from .calculations import compute_expense_breakdown
 from .database import get_connection, seed_sample_data
 from .models import (
@@ -28,6 +30,10 @@ MONTH_NAMES = [
     "Jan", "Feb", "Mar", "Apr", "May", "Jun",
     "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ]
+
+
+def _use_supabase() -> bool:
+    return not bool(os.environ.get("MY_EXPENSE_DB_PATH"))
 
 
 def _now_iso() -> str:
@@ -118,6 +124,8 @@ def _fetch_settlements_by_expense(
 
 
 def create_expense(payload: ExpenseCreate) -> Dict[str, Any]:
+    if _use_supabase():
+        return supabase_backend.create_expense(payload)
     computed = compute_expense_breakdown(
         total_amount=payload.total_amount,
         paid_by=payload.paid_by,
@@ -175,6 +183,8 @@ def create_expense(payload: ExpenseCreate) -> Dict[str, Any]:
 
 
 def get_expense(expense_id: int, conn: Optional[sqlite3.Connection] = None) -> Optional[Dict[str, Any]]:
+    if conn is None and _use_supabase():
+        return supabase_backend.get_expense(expense_id)
     own_conn = conn is None
     db = conn or get_connection()
     try:
@@ -192,6 +202,8 @@ def get_expense(expense_id: int, conn: Optional[sqlite3.Connection] = None) -> O
 
 
 def update_expense(expense_id: int, payload: ExpenseUpdate) -> Optional[Dict[str, Any]]:
+    if _use_supabase():
+        return supabase_backend.update_expense(expense_id, payload)
     computed = compute_expense_breakdown(
         total_amount=payload.total_amount,
         paid_by=payload.paid_by,
@@ -277,6 +289,8 @@ def update_expense(expense_id: int, payload: ExpenseUpdate) -> Optional[Dict[str
 
 
 def delete_expense(expense_id: int) -> bool:
+    if _use_supabase():
+        return supabase_backend.delete_expense(expense_id)
     conn = get_connection()
     try:
         cur = conn.execute("DELETE FROM expenses WHERE id = ?", (expense_id,))
@@ -295,6 +309,15 @@ def list_expenses(
     expense_type: Optional[str] = None,
     search: Optional[str] = None,
 ) -> List[Dict[str, Any]]:
+    if _use_supabase():
+        return supabase_backend.list_expenses(
+            year=year,
+            month=month,
+            category=category,
+            paid_by=paid_by,
+            expense_type=expense_type,
+            search=search,
+        )
     clauses: List[str] = []
     params: List[Any] = []
 
@@ -338,6 +361,10 @@ def list_settlements(
     status: Optional[str] = None,
     member: Optional[str] = None,
 ) -> Dict[str, Any]:
+    if _use_supabase():
+        return supabase_backend.list_settlements(
+            year=year, month=month, direction=direction, status=status, member=member
+        )
     clauses: List[str] = []
     params: List[Any] = []
 
@@ -470,6 +497,8 @@ def list_settlements(
 def update_settlement_status(
     settlement_id: int, action: SettlementAction
 ) -> Optional[Dict[str, Any]]:
+    if _use_supabase():
+        return supabase_backend.update_settlement_status(settlement_id, action)
     conn = get_connection()
     try:
         row = conn.execute(
@@ -552,6 +581,8 @@ def get_available_periods(conn: Optional[sqlite3.Connection] = None) -> Dict[str
 
 
 def get_dashboard_summary(year: Optional[str] = None, month: Optional[str] = None) -> Dict[str, Any]:
+    if _use_supabase():
+        return supabase_backend.get_dashboard_summary(year=year, month=month)
     conn = get_connection()
     try:
         periods = get_available_periods(conn)
@@ -680,6 +711,8 @@ def get_dashboard_summary(year: Optional[str] = None, month: Optional[str] = Non
 
 
 def get_analytics(year: Optional[str] = None, month: Optional[str] = None) -> Dict[str, Any]:
+    if _use_supabase():
+        return supabase_backend.get_analytics(year=year, month=month)
     conn = get_connection()
     try:
         periods = get_available_periods(conn)
@@ -845,6 +878,8 @@ def get_analytics(year: Optional[str] = None, month: Optional[str] = None) -> Di
 
 
 def get_settings() -> Dict[str, Any]:
+    if _use_supabase():
+        return supabase_backend.get_settings()
     conn = get_connection()
     try:
         cats = conn.execute(
@@ -869,6 +904,8 @@ def get_settings() -> Dict[str, Any]:
 
 
 def update_settings(payload: SettingsUpdate) -> Dict[str, Any]:
+    if _use_supabase():
+        return supabase_backend.update_settings(payload)
     conn = get_connection()
     try:
         if payload.monthly_budget is not None:
@@ -888,6 +925,8 @@ def update_settings(payload: SettingsUpdate) -> Dict[str, Any]:
 
 
 def add_category(payload: CategoryCreate) -> Dict[str, Any]:
+    if _use_supabase():
+        return supabase_backend.add_category(payload)
     conn = get_connection()
     try:
         existing = conn.execute(
@@ -905,6 +944,8 @@ def add_category(payload: CategoryCreate) -> Dict[str, Any]:
 
 
 def delete_category(category_id: int) -> bool:
+    if _use_supabase():
+        return supabase_backend.delete_category(category_id)
     conn = get_connection()
     try:
         row = conn.execute(
@@ -922,6 +963,9 @@ def delete_category(category_id: int) -> bool:
 
 
 def reset_to_sample_data() -> None:
+    if _use_supabase():
+        supabase_backend.reset_to_sample_data()
+        return
     conn = get_connection()
     try:
         conn.execute("DELETE FROM settlements")
@@ -937,6 +981,9 @@ def reset_to_sample_data() -> None:
 
 
 def clear_all_data() -> None:
+    if _use_supabase():
+        supabase_backend.clear_all_data()
+        return
     conn = get_connection()
     try:
         conn.execute("DELETE FROM settlements")

@@ -1,5 +1,7 @@
 (() => {
-  const STORAGE_KEY = "swathi_my_expense_tracker_v1";
+  const SUPABASE_URL = "https://jolkotpnbotjvqdkueoh.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_nMybnUvZlc7ZReTi4l8mHA_YAqLe8pt";
+
   const PRIMARY_USER = "Swathi";
   const HOUSE_MEMBERS = ["Swathi", "Vaishali", "Kaviya", "Elakiya"];
   const DEFAULT_CATEGORIES = [
@@ -25,6 +27,28 @@
   function todayISO() {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  async function sbFetch(path, options = {}) {
+    const headers = {
+      apikey: SUPABASE_KEY,
+      "Content-Type": "application/json",
+      ...(options.headers || {}),
+    };
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+      ...options,
+      headers,
+    });
+    if (!res.ok) {
+      let msg = `Supabase error (${res.status})`;
+      try {
+        const err = await res.json();
+        msg = err.message || err.hint || err.details || msg;
+      } catch (_) {}
+      throw new Error(msg);
+    }
+    const text = await res.text();
+    return text ? JSON.parse(text) : null;
   }
 
   function computeBreakdown({ total_amount, paid_by, expense_type, shared_among, split_type, custom_values }) {
@@ -127,106 +151,6 @@
     return { paid_by, expense_type: "shared", split_type, shared_among: members, split_details, swathi_share, settlements };
   }
 
-  function buildSeedState() {
-    const db = {
-      nextExpenseId: 1,
-      nextSettlementId: 1,
-      nextCategoryId: 1,
-      monthly_budget: 12000,
-      default_shared_among: [...HOUSE_MEMBERS],
-      categories: DEFAULT_CATEGORIES.map((name, i) => ({ id: i + 1, name, is_default: true })),
-      expenses: [],
-      settlements: [],
-    };
-    db.nextCategoryId = db.categories.length + 1;
-
-    const allFour = [...HOUSE_MEMBERS];
-    const items = [
-      { name: "House Rent - August", total_amount: 16000, date: "2026-08-03", category: "Rent", paid_by: "Vaishali", expense_type: "shared", shared_among: allFour, settled: { Vaishali: "2026-08-05" } },
-      { name: "Supermarket Groceries", total_amount: 3200, date: "2026-08-10", category: "Groceries", paid_by: "Swathi", expense_type: "shared", shared_among: allFour, settled: { Vaishali: "2026-08-12", Kaviya: "2026-08-12", Elakiya: "2026-08-13" } },
-      { name: "TNEB Electricity Bill", total_amount: 1800, date: "2026-08-16", category: "Electricity", paid_by: "Kaviya", expense_type: "shared", shared_among: allFour, settled: { Kaviya: "2026-08-18" } },
-      { name: "ACT Fibernet Wi-Fi", total_amount: 1000, date: "2026-08-20", category: "Internet", paid_by: "Swathi", expense_type: "shared", shared_among: allFour, settled: { Vaishali: "2026-08-22", Kaviya: "2026-08-22", Elakiya: "2026-08-23" } },
-      { name: "Skincare & Pharmacy", total_amount: 650, date: "2026-08-24", category: "Personal", paid_by: "Swathi", expense_type: "personal", shared_among: ["Swathi"] },
-
-      { name: "House Rent - September", total_amount: 16000, date: "2026-09-03", category: "Rent", paid_by: "Vaishali", expense_type: "shared", shared_among: allFour, settled: { Vaishali: "2026-09-04" } },
-      { name: "Monthly Pantry & Produce", total_amount: 3600, date: "2026-09-09", category: "Groceries", paid_by: "Swathi", expense_type: "shared", shared_among: allFour, settled: { Vaishali: "2026-09-11", Kaviya: "2026-09-12", Elakiya: "2026-09-12" } },
-      { name: "Indane Cooking Gas Cylinder", total_amount: 920, date: "2026-09-14", category: "Gas", paid_by: "Elakiya", expense_type: "shared", shared_among: allFour, settled: { Elakiya: "2026-09-15" } },
-      { name: "Weekend Biryani & Dinner", total_amount: 1400, date: "2026-09-19", category: "Food", paid_by: "Kaviya", expense_type: "shared", shared_among: allFour, settled: { Kaviya: "2026-09-20" } },
-      { name: "Metro Card Recharge & Books", total_amount: 950, date: "2026-09-25", category: "Personal", paid_by: "Swathi", expense_type: "personal", shared_among: ["Swathi"] },
-
-      { name: "House Rent - October", total_amount: 16000, date: "2026-10-03", category: "Rent", paid_by: "Vaishali", expense_type: "shared", shared_among: allFour, settled: { Vaishali: "2026-10-05" } },
-      { name: "Electricity Bill - October", total_amount: 2200, date: "2026-10-11", category: "Electricity", paid_by: "Vaishali", expense_type: "shared", shared_among: allFour, settled: { Vaishali: "2026-10-14" } },
-      { name: "Groceries & Fresh Fruits", total_amount: 2800, date: "2026-10-14", category: "Groceries", paid_by: "Swathi", expense_type: "shared", shared_among: allFour, settled: { Vaishali: "2026-10-16", Kaviya: "2026-10-17" } },
-      { name: "Drinking Water Cans & Cleaning", total_amount: 1100, date: "2026-10-20", category: "Cleaning", paid_by: "Elakiya", expense_type: "shared", shared_among: allFour, settled: { Elakiya: "2026-10-22" } },
-      { name: "ACT Fibernet Wi-Fi", total_amount: 1000, date: "2026-10-22", category: "Internet", paid_by: "Swathi", expense_type: "shared", shared_among: allFour, settled: { Vaishali: "2026-10-23", Kaviya: "2026-10-24", Elakiya: "2026-10-24" } },
-      { name: "Diwali Outfit Accessories", total_amount: 1250, date: "2026-10-28", category: "Personal", paid_by: "Swathi", expense_type: "personal", shared_among: ["Swathi"] },
-
-      { name: "House Rent - November", total_amount: 16000, date: "2026-11-03", category: "Rent", paid_by: "Vaishali", expense_type: "shared", shared_among: allFour, settled: { Vaishali: "2026-11-04" } },
-      { name: "Monthly Groceries & Staples", total_amount: 2400, date: "2026-11-07", category: "Groceries", paid_by: "Swathi", expense_type: "shared", shared_among: allFour, settled: { Vaishali: "2026-11-09" } },
-      { name: "Electricity Bill - November", total_amount: 2000, date: "2026-11-12", category: "Electricity", paid_by: "Vaishali", expense_type: "shared", shared_among: allFour },
-      { name: "Maid & House Cleaning Supplies", total_amount: 1200, date: "2026-11-14", category: "Cleaning", paid_by: "Kaviya", expense_type: "shared", shared_among: allFour },
-      { name: "ACT Fibernet Wi-Fi", total_amount: 1000, date: "2026-11-18", category: "Internet", paid_by: "Swathi", expense_type: "shared", shared_among: allFour, settled: { Kaviya: "2026-11-19" } },
-      { name: "Drinking Water & Kitchen Gas", total_amount: 1000, date: "2026-11-20", category: "Water", paid_by: "Elakiya", expense_type: "shared", shared_among: allFour, split_type: "custom_percentage", custom_values: { Swathi: 25, Vaishali: 25, Kaviya: 25, Elakiya: 25 } },
-      { name: "Team Lunch & Coffee", total_amount: 1500, date: "2026-11-22", category: "Food", paid_by: "Swathi", expense_type: "shared", shared_among: ["Swathi", "Vaishali", "Kaviya"], split_type: "custom_amount", custom_values: { Swathi: 600, Vaishali: 450, Kaviya: 450 } },
-      { name: "Personal Headphones & Coffee Mug", total_amount: 800, date: "2026-11-24", category: "Personal", paid_by: "Swathi", expense_type: "personal", shared_among: ["Swathi"] },
-    ];
-
-    items.forEach((item) => {
-      const comp = computeBreakdown({
-        total_amount: item.total_amount,
-        paid_by: item.paid_by,
-        expense_type: item.expense_type,
-        shared_among: item.shared_among,
-        split_type: item.split_type || "equal",
-        custom_values: item.custom_values || {},
-      });
-      const expId = db.nextExpenseId++;
-      db.expenses.push({
-        id: expId,
-        name: item.name,
-        total_amount: item.total_amount,
-        date: item.date,
-        category: item.category,
-        paid_by: comp.paid_by,
-        expense_type: comp.expense_type,
-        split_type: comp.split_type,
-        shared_among: comp.shared_among,
-        split_details: comp.split_details,
-        swathi_share: comp.swathi_share,
-        notes: "",
-      });
-      const settledMap = item.settled || {};
-      comp.settlements.forEach((s) => {
-        const pd = settledMap[s.other_member] || null;
-        db.settlements.push({
-          id: db.nextSettlementId++,
-          expense_id: expId,
-          direction: s.direction,
-          other_member: s.other_member,
-          amount: s.amount,
-          status: pd ? (s.direction === "payable" ? "paid" : "received") : "pending",
-          payment_date: pd,
-        });
-      });
-    });
-
-    return db;
-  }
-
-  function loadDb() {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      const seeded = buildSeedState();
-      saveDb(seeded);
-      return seeded;
-    }
-    return JSON.parse(raw);
-  }
-
-  function saveDb(db) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
-  }
-
   function deriveStatus(exp, settles) {
     if (exp.expense_type === "personal") return "Personal";
     if (exp.paid_by === PRIMARY_USER) {
@@ -235,7 +159,7 @@
       if (settles.some((s) => s.status === "received")) return "Partially Received";
       return "Owed to Me";
     }
-    if (exp.swathi_share <= 0) return "Not Involved";
+    if (Number(exp.swathi_share) <= 0) return "Not Involved";
     return settles.length && settles.every((s) => s.status === "paid") ? "Paid" : "Pending Pay";
   }
 
@@ -245,8 +169,8 @@
     return true;
   }
 
-  function getPeriods(db) {
-    const ymSet = new Set(db.expenses.map((e) => e.date.slice(0, 7)));
+  function getPeriods(expenses) {
+    const ymSet = new Set(expenses.map((e) => e.date.slice(0, 7)));
     const months = Array.from(ymSet).sort().reverse();
     const yearSet = new Set(months.map((m) => m.slice(0, 4)));
     const curYm = todayISO().slice(0, 7);
@@ -256,25 +180,55 @@
     return { months, years, default_year: latest.slice(0, 4), default_month: latest.slice(5, 7) };
   }
 
-  function serializeExpenses(db, params) {
-    return db.expenses
-      .filter((e) => {
-        if (!matchesDate(e.date, params.get("year"), params.get("month"))) return false;
-        const cat = params.get("category");
-        if (cat && cat !== "all" && e.category !== cat) return false;
-        const pb = params.get("paid_by");
-        if (pb && pb !== "all" && e.paid_by !== pb) return false;
-        const et = params.get("expense_type");
-        if (et && et !== "all" && e.expense_type !== et) return false;
-        const q = (params.get("search") || "").trim().toLowerCase();
-        if (q && !`${e.name} ${e.category} ${e.notes}`.toLowerCase().includes(q)) return false;
-        return true;
-      })
-      .sort((a, b) => (a.date === b.date ? b.id - a.id : a.date < b.date ? 1 : -1))
-      .map((e) => {
-        const settles = db.settlements.filter((s) => s.expense_id === e.id);
-        return { ...e, my_payment_status: deriveStatus(e, settles), settlements: settles };
-      });
+  function normalizeExpense(e, settlementsByExpId) {
+    const settles = (settlementsByExpId[e.id] || []).map((s) => ({
+      ...s,
+      amount: Number(s.amount),
+    }));
+    const normalized = {
+      ...e,
+      total_amount: Number(e.total_amount),
+      swathi_share: Number(e.swathi_share),
+      shared_among: Array.isArray(e.shared_among) ? e.shared_among : [],
+      split_details: e.split_details || {},
+      notes: e.notes || "",
+    };
+    return {
+      ...normalized,
+      my_payment_status: deriveStatus(normalized, settles),
+      settlements: settles,
+    };
+  }
+
+  async function fetchAllCore() {
+    const [expenses, settlements] = await Promise.all([
+      sbFetch("expenses?select=*&order=date.desc,id.desc"),
+      sbFetch("settlements?select=*&order=id.asc"),
+    ]);
+    const byExp = {};
+    (settlements || []).forEach((s) => {
+      if (!byExp[s.expense_id]) byExp[s.expense_id] = [];
+      byExp[s.expense_id].push({ ...s, amount: Number(s.amount) });
+    });
+    return {
+      expenses: (expenses || []).map((e) => normalizeExpense(e, byExp)),
+      settlements: (settlements || []).map((s) => ({ ...s, amount: Number(s.amount) })),
+    };
+  }
+
+  function filterExpenses(expenses, params) {
+    return expenses.filter((e) => {
+      if (!matchesDate(e.date, params.get("year"), params.get("month"))) return false;
+      const cat = params.get("category");
+      if (cat && cat !== "all" && e.category !== cat) return false;
+      const pb = params.get("paid_by");
+      if (pb && pb !== "all" && e.paid_by !== pb) return false;
+      const et = params.get("expense_type");
+      if (et && et !== "all" && e.expense_type !== et) return false;
+      const q = (params.get("search") || "").trim().toLowerCase();
+      if (q && !`${e.name} ${e.category} ${e.notes}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
   }
 
   function triggerDownload(filename, content, mime) {
@@ -289,9 +243,9 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  function exportCsv(params) {
-    const db = loadDb();
-    const items = serializeExpenses(db, params);
+  async function exportCsv(params) {
+    const { expenses } = await fetchAllCore();
+    const items = filterExpenses(expenses, params);
     const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const rows = [
       ["Date", "Expense Name", "Category", "Expense Type", "Total Bill (INR)", "Paid By", "Split Type", "Shared Among", "My Share (INR)", "My Payment Status", "Notes"].map(esc).join(","),
@@ -319,9 +273,9 @@
     triggerDownload("swathi_expenses.csv", "\uFEFF" + rows.join("\r\n"), "text/csv;charset=utf-8");
   }
 
-  function exportExcel(params) {
-    const db = loadDb();
-    const items = serializeExpenses(db, params);
+  async function exportExcel(params) {
+    const { expenses } = await fetchAllCore();
+    const items = filterExpenses(expenses, params);
     const esc = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     let total = 0;
     const bodyRows = items
@@ -334,8 +288,88 @@
     triggerDownload("swathi_expenses.xls", html, "application/vnd.ms-excel;charset=utf-8");
   }
 
+  async function seedSampleData() {
+    await sbFetch("expenses?id=gt.0", { method: "DELETE" });
+    const allFour = [...HOUSE_MEMBERS];
+    const items = [
+      { name: "House Rent - August", total_amount: 16000, date: "2026-08-03", category: "Rent", paid_by: "Vaishali", expense_type: "shared", shared_among: allFour, notes: "Monthly 2BHK rental share", settled: { Vaishali: "2026-08-05" } },
+      { name: "Supermarket Groceries", total_amount: 3200, date: "2026-08-10", category: "Groceries", paid_by: "Swathi", expense_type: "shared", shared_among: allFour, notes: "Rice, oil, vegetables, dairy", settled: { Vaishali: "2026-08-12", Kaviya: "2026-08-12", Elakiya: "2026-08-13" } },
+      { name: "TNEB Electricity Bill", total_amount: 1800, date: "2026-08-16", category: "Electricity", paid_by: "Kaviya", expense_type: "shared", shared_among: allFour, settled: { Kaviya: "2026-08-18" } },
+      { name: "ACT Fibernet Wi-Fi", total_amount: 1000, date: "2026-08-20", category: "Internet", paid_by: "Swathi", expense_type: "shared", shared_among: allFour, settled: { Vaishali: "2026-08-22", Kaviya: "2026-08-22", Elakiya: "2026-08-23" } },
+      { name: "Skincare & Pharmacy", total_amount: 650, date: "2026-08-24", category: "Personal", paid_by: "Swathi", expense_type: "personal", shared_among: ["Swathi"], notes: "Personal care essentials" },
+
+      { name: "House Rent - September", total_amount: 16000, date: "2026-09-03", category: "Rent", paid_by: "Vaishali", expense_type: "shared", shared_among: allFour, settled: { Vaishali: "2026-09-04" } },
+      { name: "Monthly Pantry & Produce", total_amount: 3600, date: "2026-09-09", category: "Groceries", paid_by: "Swathi", expense_type: "shared", shared_among: allFour, settled: { Vaishali: "2026-09-11", Kaviya: "2026-09-12", Elakiya: "2026-09-12" } },
+      { name: "Indane Cooking Gas Cylinder", total_amount: 920, date: "2026-09-14", category: "Gas", paid_by: "Elakiya", expense_type: "shared", shared_among: allFour, settled: { Elakiya: "2026-09-15" } },
+      { name: "Weekend Biryani & Dinner", total_amount: 1400, date: "2026-09-19", category: "Food", paid_by: "Kaviya", expense_type: "shared", shared_among: allFour, settled: { Kaviya: "2026-09-20" } },
+      { name: "Metro Card Recharge & Books", total_amount: 950, date: "2026-09-25", category: "Personal", paid_by: "Swathi", expense_type: "personal", shared_among: ["Swathi"] },
+
+      { name: "House Rent - October", total_amount: 16000, date: "2026-10-03", category: "Rent", paid_by: "Vaishali", expense_type: "shared", shared_among: allFour, settled: { Vaishali: "2026-10-05" } },
+      { name: "Electricity Bill - October", total_amount: 2200, date: "2026-10-11", category: "Electricity", paid_by: "Vaishali", expense_type: "shared", shared_among: allFour, settled: { Vaishali: "2026-10-14" } },
+      { name: "Groceries & Fresh Fruits", total_amount: 2800, date: "2026-10-14", category: "Groceries", paid_by: "Swathi", expense_type: "shared", shared_among: allFour, settled: { Vaishali: "2026-10-16", Kaviya: "2026-10-17" } },
+      { name: "Drinking Water Cans & Cleaning", total_amount: 1100, date: "2026-10-20", category: "Cleaning", paid_by: "Elakiya", expense_type: "shared", shared_among: allFour, settled: { Elakiya: "2026-10-22" } },
+      { name: "ACT Fibernet Wi-Fi", total_amount: 1000, date: "2026-10-22", category: "Internet", paid_by: "Swathi", expense_type: "shared", shared_among: allFour, settled: { Vaishali: "2026-10-23", Kaviya: "2026-10-24", Elakiya: "2026-10-24" } },
+      { name: "Diwali Outfit Accessories", total_amount: 1250, date: "2026-10-28", category: "Personal", paid_by: "Swathi", expense_type: "personal", shared_among: ["Swathi"] },
+
+      { name: "House Rent - November", total_amount: 16000, date: "2026-11-03", category: "Rent", paid_by: "Vaishali", expense_type: "shared", shared_among: allFour, notes: "Paid via UPI on 4th", settled: { Vaishali: "2026-11-04" } },
+      { name: "Monthly Groceries & Staples", total_amount: 2400, date: "2026-11-07", category: "Groceries", paid_by: "Swathi", expense_type: "shared", shared_among: allFour, notes: "BigBasket monthly order", settled: { Vaishali: "2026-11-09" } },
+      { name: "Electricity Bill - November", total_amount: 2000, date: "2026-11-12", category: "Electricity", paid_by: "Vaishali", expense_type: "shared", shared_among: allFour, notes: "AC & geyser usage" },
+      { name: "Maid & House Cleaning Supplies", total_amount: 1200, date: "2026-11-14", category: "Cleaning", paid_by: "Kaviya", expense_type: "shared", shared_among: allFour },
+      { name: "ACT Fibernet Wi-Fi", total_amount: 1000, date: "2026-11-18", category: "Internet", paid_by: "Swathi", expense_type: "shared", shared_among: allFour, settled: { Kaviya: "2026-11-19" } },
+      { name: "Drinking Water & Kitchen Gas", total_amount: 1000, date: "2026-11-20", category: "Water", paid_by: "Elakiya", expense_type: "shared", shared_among: allFour, split_type: "custom_percentage", custom_values: { Swathi: 25, Vaishali: 25, Kaviya: 25, Elakiya: 25 } },
+      { name: "Team Lunch & Coffee", total_amount: 1500, date: "2026-11-22", category: "Food", paid_by: "Swathi", expense_type: "shared", shared_among: ["Swathi", "Vaishali", "Kaviya"], split_type: "custom_amount", custom_values: { Swathi: 600, Vaishali: 450, Kaviya: 450 }, notes: "Weekend cafe order (Elakiya was away)" },
+      { name: "Personal Headphones & Coffee Mug", total_amount: 800, date: "2026-11-24", category: "Personal", paid_by: "Swathi", expense_type: "personal", shared_among: ["Swathi"], notes: "Bought for desk setup" },
+    ];
+
+    for (const item of items) {
+      const comp = computeBreakdown({
+        total_amount: item.total_amount,
+        paid_by: item.paid_by,
+        expense_type: item.expense_type,
+        shared_among: item.shared_among,
+        split_type: item.split_type || "equal",
+        custom_values: item.custom_values || {},
+      });
+      const [inserted] = await sbFetch("expenses", {
+        method: "POST",
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify({
+          name: item.name,
+          total_amount: item.total_amount,
+          date: item.date,
+          category: item.category,
+          paid_by: comp.paid_by,
+          expense_type: comp.expense_type,
+          split_type: comp.split_type,
+          shared_among: comp.shared_among,
+          split_details: comp.split_details,
+          swathi_share: comp.swathi_share,
+          notes: item.notes || "",
+        }),
+      });
+      if (comp.settlements.length) {
+        const settledMap = item.settled || {};
+        await sbFetch("settlements", {
+          method: "POST",
+          body: JSON.stringify(
+            comp.settlements.map((s) => {
+              const pd = settledMap[s.other_member] || null;
+              return {
+                expense_id: inserted.id,
+                direction: s.direction,
+                other_member: s.other_member,
+                amount: s.amount,
+                status: pd ? (s.direction === "payable" ? "paid" : "received") : "pending",
+                payment_date: pd,
+              };
+            })
+          ),
+        });
+      }
+    }
+  }
+
   async function request(url, options = {}) {
-    const db = loadDb();
     const parsed = new URL(url, window.location.href);
     const path = parsed.pathname;
     const params = parsed.searchParams;
@@ -343,10 +377,14 @@
     const body = options.body ? JSON.parse(options.body) : null;
 
     if (path === "/api/dashboard" && method === "GET") {
-      const periods = getPeriods(db);
+      const [{ expenses, settlements }, settingsRows] = await Promise.all([
+        fetchAllCore(),
+        sbFetch("settings?select=*"),
+      ]);
+      const periods = getPeriods(expenses);
       const selYear = params.get("year") || periods.default_year;
       const selMonth = params.get("month") || periods.default_month;
-      const expFiltered = serializeExpenses(db, new URLSearchParams({ year: selYear, month: selMonth }));
+      const expFiltered = expenses.filter((e) => matchesDate(e.date, selYear, selMonth));
 
       let totalShared = 0;
       let totalPersonal = 0;
@@ -358,34 +396,32 @@
       });
       const totalSpending = totalShared + totalPersonal;
 
-      const expMap = Object.fromEntries(db.expenses.map((e) => [e.id, e]));
+      const expMap = Object.fromEntries(expenses.map((e) => [e.id, e]));
       let periodPay = 0;
       let periodRec = 0;
       let overallPay = 0;
       let overallRec = 0;
       const pendingList = [];
 
-      db.settlements.forEach((s) => {
+      settlements.forEach((s) => {
         const exp = expMap[s.expense_id];
-        if (!exp) return;
-        if (s.status === "pending") {
-          if (s.direction === "payable") overallPay += s.amount;
-          else overallRec += s.amount;
-          if (matchesDate(exp.date, selYear, selMonth)) {
-            if (s.direction === "payable") periodPay += s.amount;
-            else periodRec += s.amount;
-          }
-          pendingList.push({
-            id: s.id,
-            expense_id: s.expense_id,
-            expense_name: exp.name,
-            expense_date: exp.date,
-            direction: s.direction,
-            other_member: s.other_member,
-            amount: s.amount,
-            status: s.status,
-          });
+        if (!exp || s.status !== "pending") return;
+        if (s.direction === "payable") overallPay += s.amount;
+        else overallRec += s.amount;
+        if (matchesDate(exp.date, selYear, selMonth)) {
+          if (s.direction === "payable") periodPay += s.amount;
+          else periodRec += s.amount;
         }
+        pendingList.push({
+          id: s.id,
+          expense_id: s.expense_id,
+          expense_name: exp.name,
+          expense_date: exp.date,
+          direction: s.direction,
+          other_member: s.other_member,
+          amount: s.amount,
+          status: s.status,
+        });
       });
 
       pendingList.sort((a, b) => (a.expense_date < b.expense_date ? 1 : -1));
@@ -396,6 +432,9 @@
           amount: Math.round(amount * 100) / 100,
           percentage: totalSpending > 0 ? Math.round((amount / totalSpending) * 1000) / 10 : 0,
         }));
+
+      const budgetRow = (settingsRows || []).find((r) => r.key === "monthly_budget");
+      const monthly_budget = budgetRow ? Number(budgetRow.value) : 12000;
 
       return {
         filter: { year: selYear, month: selMonth },
@@ -409,7 +448,7 @@
           overall_pending_to_pay: Math.round(overallPay * 100) / 100,
           overall_others_owe_me: Math.round(overallRec * 100) / 100,
         },
-        monthly_budget: db.monthly_budget,
+        monthly_budget,
         category_breakdown: catBreakdown,
         recent_expenses: expFiltered.slice(0, 6),
         pending_settlements: pendingList.slice(0, 6),
@@ -417,91 +456,116 @@
     }
 
     if (path === "/api/expenses" && method === "GET") {
-      return { items: serializeExpenses(db, params) };
+      const { expenses } = await fetchAllCore();
+      return { items: filterExpenses(expenses, params) };
     }
 
     if (path === "/api/expenses" && method === "POST") {
       const comp = computeBreakdown(body);
-      if (!db.categories.some((c) => c.name.toLowerCase() === body.category.toLowerCase())) {
-        db.categories.push({ id: db.nextCategoryId++, name: body.category, is_default: false });
-      }
-      const exp = {
-        id: db.nextExpenseId++,
-        name: body.name,
-        total_amount: Math.round(body.total_amount * 100) / 100,
-        date: body.date,
-        category: body.category,
-        paid_by: comp.paid_by,
-        expense_type: comp.expense_type,
-        split_type: comp.split_type,
-        shared_among: comp.shared_among,
-        split_details: comp.split_details,
-        swathi_share: comp.swathi_share,
-        notes: body.notes || "",
-      };
-      db.expenses.push(exp);
-      comp.settlements.forEach((s) => {
-        db.settlements.push({
-          id: db.nextSettlementId++,
-          expense_id: exp.id,
-          direction: s.direction,
-          other_member: s.other_member,
-          amount: s.amount,
-          status: "pending",
-          payment_date: null,
-        });
+      await sbFetch("categories?on_conflict=name", {
+        method: "POST",
+        headers: { Prefer: "resolution=ignore-duplicates" },
+        body: JSON.stringify({ name: body.category, is_default: false }),
       });
-      saveDb(db);
-      return exp;
+      const [inserted] = await sbFetch("expenses", {
+        method: "POST",
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify({
+          name: body.name,
+          total_amount: Math.round(body.total_amount * 100) / 100,
+          date: body.date,
+          category: body.category,
+          paid_by: comp.paid_by,
+          expense_type: comp.expense_type,
+          split_type: comp.split_type,
+          shared_among: comp.shared_among,
+          split_details: comp.split_details,
+          swathi_share: comp.swathi_share,
+          notes: body.notes || "",
+        }),
+      });
+      let createdSettles = [];
+      if (comp.settlements.length) {
+        createdSettles = await sbFetch("settlements", {
+          method: "POST",
+          headers: { Prefer: "return=representation" },
+          body: JSON.stringify(
+            comp.settlements.map((s) => ({
+              expense_id: inserted.id,
+              direction: s.direction,
+              other_member: s.other_member,
+              amount: s.amount,
+              status: "pending",
+              payment_date: null,
+            }))
+          ),
+        });
+      }
+      return normalizeExpense(inserted, { [inserted.id]: createdSettles });
     }
 
     if (path.startsWith("/api/expenses/") && method === "PUT") {
       const id = Number(path.split("/").pop());
-      const idx = db.expenses.findIndex((e) => e.id === id);
-      if (idx === -1) throw new Error("Expense not found");
       const comp = computeBreakdown(body);
-      const oldSettles = db.settlements.filter((s) => s.expense_id === id);
-      db.settlements = db.settlements.filter((s) => s.expense_id !== id);
-      db.expenses[idx] = {
-        id,
-        name: body.name,
-        total_amount: Math.round(body.total_amount * 100) / 100,
-        date: body.date,
-        category: body.category,
-        paid_by: comp.paid_by,
-        expense_type: comp.expense_type,
-        split_type: comp.split_type,
-        shared_among: comp.shared_among,
-        split_details: comp.split_details,
-        swathi_share: comp.swathi_share,
-        notes: body.notes || "",
-      };
-      comp.settlements.forEach((s) => {
-        const prev = oldSettles.find((o) => o.direction === s.direction && o.other_member === s.other_member && Math.abs(o.amount - s.amount) < 0.01);
-        db.settlements.push({
-          id: db.nextSettlementId++,
-          expense_id: id,
-          direction: s.direction,
-          other_member: s.other_member,
-          amount: s.amount,
-          status: prev ? prev.status : "pending",
-          payment_date: prev ? prev.payment_date : null,
-        });
+      await sbFetch("categories?on_conflict=name", {
+        method: "POST",
+        headers: { Prefer: "resolution=ignore-duplicates" },
+        body: JSON.stringify({ name: body.category, is_default: false }),
       });
-      saveDb(db);
-      return db.expenses[idx];
+      const oldSettles = await sbFetch(`settlements?expense_id=eq.${id}&select=*`);
+      const [updated] = await sbFetch(`expenses?id=eq.${id}`, {
+        method: "PATCH",
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify({
+          name: body.name,
+          total_amount: Math.round(body.total_amount * 100) / 100,
+          date: body.date,
+          category: body.category,
+          paid_by: comp.paid_by,
+          expense_type: comp.expense_type,
+          split_type: comp.split_type,
+          shared_among: comp.shared_among,
+          split_details: comp.split_details,
+          swathi_share: comp.swathi_share,
+          notes: body.notes || "",
+          updated_at: new Date().toISOString(),
+        }),
+      });
+      await sbFetch(`settlements?expense_id=eq.${id}`, { method: "DELETE" });
+      let newSettles = [];
+      if (comp.settlements.length) {
+        newSettles = await sbFetch("settlements", {
+          method: "POST",
+          headers: { Prefer: "return=representation" },
+          body: JSON.stringify(
+            comp.settlements.map((s) => {
+              const prev = (oldSettles || []).find(
+                (o) => o.direction === s.direction && o.other_member === s.other_member && Math.abs(Number(o.amount) - s.amount) < 0.01
+              );
+              return {
+                expense_id: id,
+                direction: s.direction,
+                other_member: s.other_member,
+                amount: s.amount,
+                status: prev ? prev.status : "pending",
+                payment_date: prev ? prev.payment_date : null,
+              };
+            })
+          ),
+        });
+      }
+      return normalizeExpense(updated, { [id]: newSettles });
     }
 
     if (path.startsWith("/api/expenses/") && method === "DELETE") {
       const id = Number(path.split("/").pop());
-      db.expenses = db.expenses.filter((e) => e.id !== id);
-      db.settlements = db.settlements.filter((s) => s.expense_id !== id);
-      saveDb(db);
+      await sbFetch(`expenses?id=eq.${id}`, { method: "DELETE" });
       return { deleted: true, id };
     }
 
     if (path === "/api/settlements" && method === "GET") {
-      const expMap = Object.fromEntries(db.expenses.map((e) => [e.id, e]));
+      const { expenses, settlements } = await fetchAllCore();
+      const expMap = Object.fromEntries(expenses.map((e) => [e.id, e]));
       const year = params.get("year");
       const month = params.get("month");
       const dir = params.get("direction");
@@ -516,7 +580,7 @@
       HOUSE_MEMBERS.filter((m) => m !== PRIMARY_USER).forEach((m) => (byMember[m] = { i_owe: 0, owes_me: 0 }));
 
       const items = [];
-      db.settlements.forEach((s) => {
+      settlements.forEach((s) => {
         const exp = expMap[s.expense_id];
         if (!exp || !matchesDate(exp.date, year, month)) return;
         if (s.direction === "payable") {
@@ -571,19 +635,21 @@
 
     if (path.startsWith("/api/settlements/") && method === "PATCH") {
       const id = Number(path.split("/").pop());
-      const item = db.settlements.find((s) => s.id === id);
-      if (!item) throw new Error("Settlement not found");
-      item.status = body.status;
-      item.payment_date = body.status === "pending" ? null : body.payment_date || todayISO();
-      saveDb(db);
-      return item;
+      const payment_date = body.status === "pending" ? null : body.payment_date || todayISO();
+      const [updated] = await sbFetch(`settlements?id=eq.${id}`, {
+        method: "PATCH",
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify({ status: body.status, payment_date, updated_at: new Date().toISOString() }),
+      });
+      return updated;
     }
 
     if (path === "/api/analytics" && method === "GET") {
-      const periods = getPeriods(db);
+      const { expenses } = await fetchAllCore();
+      const periods = getPeriods(expenses);
       const selYear = params.get("year") || periods.default_year;
       const selMonth = params.get("month") || periods.default_month;
-      const filtered = db.expenses.filter((e) => matchesDate(e.date, selYear, selMonth));
+      const filtered = expenses.filter((e) => matchesDate(e.date, selYear, selMonth));
 
       const catMap = {};
       let totalSpending = 0;
@@ -613,7 +679,7 @@
       if (selYear !== "all") {
         for (let i = 1; i <= 12; i++) {
           const mk = String(i).padStart(2, "0");
-          const mExps = db.expenses.filter((e) => e.date.slice(0, 4) === selYear && e.date.slice(5, 7) === mk);
+          const mExps = expenses.filter((e) => e.date.slice(0, 4) === selYear && e.date.slice(5, 7) === mk);
           const sh = mExps.filter((e) => e.expense_type === "shared").reduce((s, e) => s + e.swathi_share, 0);
           const pe = mExps.filter((e) => e.expense_type === "personal").reduce((s, e) => s + e.swathi_share, 0);
           monthly_series.push({
@@ -626,9 +692,9 @@
           });
         }
       } else {
-        const yms = Array.from(new Set(db.expenses.map((e) => e.date.slice(0, 7)))).sort();
+        const yms = Array.from(new Set(expenses.map((e) => e.date.slice(0, 7)))).sort();
         yms.forEach((ym) => {
-          const mExps = db.expenses.filter((e) => e.date.slice(0, 7) === ym);
+          const mExps = expenses.filter((e) => e.date.slice(0, 7) === ym);
           const sh = mExps.filter((e) => e.expense_type === "shared").reduce((s, e) => s + e.swathi_share, 0);
           const pe = mExps.filter((e) => e.expense_type === "personal").reduce((s, e) => s + e.swathi_share, 0);
           const mIdx = Number(ym.slice(5, 7)) - 1;
@@ -651,7 +717,7 @@
         const py = mi === 1 ? yi - 1 : yi;
         const pym = `${py}-${String(pm).padStart(2, "0")}`;
         prev.label = `${MONTH_NAMES[pm - 1]} ${py}`;
-        prev.total = Math.round(db.expenses.filter((e) => e.date.slice(0, 7) === pym).reduce((s, e) => s + e.swathi_share, 0) * 100) / 100;
+        prev.total = Math.round(expenses.filter((e) => e.date.slice(0, 7) === pym).reduce((s, e) => s + e.swathi_share, 0) * 100) / 100;
         prev.change_amount = Math.round((totalSpending - prev.total) * 100) / 100;
         if (prev.total > 0) prev.change_pct = Math.round((prev.change_amount / prev.total) * 1000) / 10;
       }
@@ -669,59 +735,69 @@
     }
 
     if (path === "/api/settings" && method === "GET") {
+      const [settingsRows, categories] = await Promise.all([
+        sbFetch("settings?select=*"),
+        sbFetch("categories?select=*&order=is_default.desc,name.asc"),
+      ]);
+      const map = Object.fromEntries((settingsRows || []).map((r) => [r.key, r.value]));
       return {
         primary_user: PRIMARY_USER,
         members: HOUSE_MEMBERS,
-        monthly_budget: db.monthly_budget,
-        default_shared_among: db.default_shared_among,
-        categories: db.categories,
+        monthly_budget: Number(map.monthly_budget || 12000),
+        default_shared_among: map.default_shared_among ? JSON.parse(map.default_shared_among) : [...HOUSE_MEMBERS],
+        categories: categories || [],
       };
     }
 
     if (path === "/api/settings" && method === "PUT") {
-      if (body.monthly_budget !== undefined) db.monthly_budget = body.monthly_budget;
-      if (body.default_shared_among) db.default_shared_among = body.default_shared_among;
-      saveDb(db);
-      return {
-        primary_user: PRIMARY_USER,
-        members: HOUSE_MEMBERS,
-        monthly_budget: db.monthly_budget,
-        default_shared_among: db.default_shared_among,
-        categories: db.categories,
-      };
+      const rows = [];
+      if (body.monthly_budget !== undefined) {
+        rows.push({ key: "monthly_budget", value: String(body.monthly_budget) });
+      }
+      if (body.default_shared_among) {
+        rows.push({ key: "default_shared_among", value: JSON.stringify(body.default_shared_among) });
+      }
+      if (rows.length) {
+        await sbFetch("settings?on_conflict=key", {
+          method: "POST",
+          headers: { Prefer: "resolution=merge-duplicates" },
+          body: JSON.stringify(rows),
+        });
+      }
+      return request("/api/settings", { method: "GET" });
     }
 
     if (path === "/api/categories" && method === "POST") {
-      if (db.categories.some((c) => c.name.toLowerCase() === body.name.toLowerCase())) {
+      const existing = await sbFetch(`categories?name=ilike.${encodeURIComponent(body.name)}&select=id`);
+      if (existing && existing.length) {
         throw new Error(`Category '${body.name}' already exists.`);
       }
-      const cat = { id: db.nextCategoryId++, name: body.name, is_default: false };
-      db.categories.push(cat);
-      saveDb(db);
-      return cat;
+      const [created] = await sbFetch("categories", {
+        method: "POST",
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify({ name: body.name, is_default: false }),
+      });
+      return created;
     }
 
     if (path.startsWith("/api/categories/") && method === "DELETE") {
       const id = Number(path.split("/").pop());
-      db.categories = db.categories.filter((c) => c.id !== id || c.is_default);
-      saveDb(db);
+      await sbFetch(`categories?id=eq.${id}&is_default=eq.false`, { method: "DELETE" });
       return { deleted: true };
     }
 
     if (path === "/api/data/reset-sample" && method === "POST") {
-      saveDb(buildSeedState());
+      await seedSampleData();
       return { status: "reset" };
     }
 
     if (path === "/api/data/clear" && method === "POST") {
-      db.expenses = [];
-      db.settlements = [];
-      saveDb(db);
+      await sbFetch("expenses?id=gt.0", { method: "DELETE" });
       return { status: "cleared" };
     }
 
-    throw new Error(`Unsupported local route: ${method} ${path}`);
+    throw new Error(`Unsupported route: ${method} ${path}`);
   }
 
-  window.LocalExpenseStore = { request, exportCsv, exportExcel };
+  window.SupabaseExpenseStore = { request, exportCsv, exportExcel };
 })();

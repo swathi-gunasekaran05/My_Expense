@@ -2,6 +2,16 @@
 
 Personal rental-house expense tracker designed exclusively for **Swathi** while sharing a house with **Vaishali**, **Kaviya**, and **Elakiya**.
 
+## Database
+
+All expenses, settlements, custom categories, and preferences are permanently stored in **Supabase Postgres** (`https://jolkotpnbotjvqdkueoh.supabase.co`):
+- `expenses`
+- `settlements`
+- `categories`
+- `settings`
+
+Both the **FastAPI backend** and the **GitHub Pages static frontend** connect directly to the same Supabase database so your data stays synced across devices.
+
 ## Features
 
 - **Swathi-Only Dashboard**: Shows only Swathi's Total Monthly Spending, Total Shared Expenses, Pending Amount to Pay, Amount Others Owe Me, and Total Personal Expenses with month/year filtering and budget progress.
@@ -10,18 +20,6 @@ Personal rental-house expense tracker designed exclusively for **Swathi** while 
 - **My Settlements Tracker**: Tracks whom Swathi needs to pay and who owes Swathi, with Mark as Paid / Mark as Received / Mark Pending and payment dates.
 - **Monthly Expense Analysis**: Interactive Pie Chart, Monthly Bar Chart, Spending Trend Line Chart, Month-to-Month comparison, Highest/Lowest spending category cards, and Category Summary Table.
 - **Expense History & Exports**: Filter by Year, Month, Category, Paid By, Expense Type, or Search; export filtered records to **CSV** or **Excel**.
-- **Dual Mode**: Runs with **FastAPI + SQLite** locally or on cloud hosting (e.g. Render), and automatically runs in **browser-persisted mode (`localStorage`)** when hosted statically on **GitHub Pages**.
-
-## Live HTTPS Deployment
-
-### Option 1: GitHub Pages (Always-On Free HTTPS)
-1. Push to `main` (includes `.github/workflows/pages.yml`).
-2. In your GitHub repo go to **Settings → Pages → Source** and choose **GitHub Actions**.
-3. Your app will be live at:
-   `https://swathi-gunasekaran05.github.io/My_Expense/`
-
-### Option 2: Render (Full Python FastAPI + SQLite Backend)
-1. Connect `https://github.com/swathi-gunasekaran05/My_Expense` on [Render](https://render.com) (uses `render.yaml`).
 
 ## Running Locally
 

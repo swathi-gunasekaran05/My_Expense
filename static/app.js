@@ -27,7 +27,7 @@
   };
 
   const state = {
-    backendMode: "api", // "api" (FastAPI+SQLite) | "local" (GitHub Pages localStorage)
+    backendMode: "api", // "api" (FastAPI) | "supabase" (Direct Supabase Data API)
     activeView: "dashboard",
     settings: null,
     periods: null,
@@ -70,12 +70,12 @@
         }
       }
     } catch (_) {}
-    state.backendMode = "local";
+    state.backendMode = "supabase";
   }
 
   async function api(url, options = {}) {
-    if (state.backendMode === "local" && window.LocalExpenseStore) {
-      return window.LocalExpenseStore.request(url, options);
+    if (state.backendMode === "supabase" && window.SupabaseExpenseStore) {
+      return window.SupabaseExpenseStore.request(url, options);
     }
     const cleanUrl = url.startsWith("/") ? `.${url}` : url;
     const res = await fetch(cleanUrl, {
@@ -98,10 +98,10 @@
   }
 
   function triggerExport(kind, queryString = "") {
-    if (state.backendMode === "local" && window.LocalExpenseStore) {
+    if (state.backendMode === "supabase" && window.SupabaseExpenseStore) {
       const params = new URLSearchParams(queryString);
-      if (kind === "csv") window.LocalExpenseStore.exportCsv(params);
-      else window.LocalExpenseStore.exportExcel(params);
+      if (kind === "csv") window.SupabaseExpenseStore.exportCsv(params);
+      else window.SupabaseExpenseStore.exportExcel(params);
       return;
     }
     const suffix = queryString ? `?${queryString}` : "";

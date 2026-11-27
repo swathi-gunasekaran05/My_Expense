@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Optional
@@ -23,7 +24,8 @@ STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    init_db(seed=True)
+    if os.environ.get("MY_EXPENSE_DB_PATH"):
+        init_db(seed=True)
     yield
 
 
