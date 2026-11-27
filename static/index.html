@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Expense Tracker — Swathi's Personal Finance</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop hidden"></div>
+
+    <!-- Navigation Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-brand">
+        <div class="brand-logo" aria-hidden="true">🌸</div>
+        <div>
+          <div class="brand-title">My Expense Tracker</div>
+          <div class="brand-subtitle">Swathi's Cozy Ledger ✨</div>
+        </div>
+        <button id="closeSidebarBtn" class="icon-btn mobile-only" aria-label="Close menu">✕</button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-view="dashboard">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="7" height="9" rx="2"></rect>
+              <rect x="14" y="3" width="7" height="5" rx="2"></rect>
+              <rect x="14" y="12" width="7" height="9" rx="2"></rect>
+              <rect x="3" y="16" width="7" height="5" rx="2"></rect>
+            </svg>
+          </span>
+          <span>Dashboard</span>
+        </button>
+
+        <button class="nav-item" data-view="add-expense">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M12 8v8M8 12h8"></path>
+            </svg>
+          </span>
+          <span>Add Expense</span>
+        </button>
+
+        <button class="nav-item" data-view="history">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path>
+              <rect x="9" y="3" width="6" height="4" rx="1"></rect>
+              <path d="M9 12h6M9 16h6"></path>
+            </svg>
+          </span>
+          <span>Expense History</span>
+        </button>
+
+        <button class="nav-item" data-view="settlements">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M17 7l4 4-4 4"></path>
+              <path d="M3 11h18"></path>
+              <path d="M7 17l-4-4 4-4"></path>
+            </svg>
+          </span>
+          <span>My Settlements</span>
+          <span id="pendingBadge" class="nav-badge hidden">0</span>
+        </button>
+
+        <button class="nav-item" data-view="analytics">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 3v18h18"></path>
+              <path d="M7 14l4-4 4 3 5-6"></path>
+            </svg>
+          </span>
+          <span>Monthly Analytics</span>
+        </button>
+
+        <button class="nav-item" data-view="settings">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </span>
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-card">
+          <div class="user-avatar">S</div>
+          <div>
+            <div class="user-name">Swathi</div>
+            <div class="user-role">Primary User • Rental House</div>
+          </div>
+        </div>
+        <div class="privacy-note">
+          Showing only Swathi's personal shares, spending, and settlements.
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="openSidebarBtn" class="icon-btn mobile-only" aria-label="Open menu">☰</button>
+          <div>
+            <h1 id="pageTitle" class="page-title">Dashboard</h1>
+            <p id="pageSubtitle" class="page-subtitle">Swathi's monthly personal &amp; shared expense overview</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <span class="pill-badge pill-purple">✨ Swathi's Space</span>
+          <button class="btn btn-primary" id="quickAddBtn">+ Add Expense</button>
+        </div>
+      </header>
+
+      <main class="content-area">
+        <!-- VIEW 1: DASHBOARD -->
+        <section id="view-dashboard" class="view active">
+          <div class="filter-bar card">
+            <div class="filter-group">
+              <label for="dashYear">Year</label>
+              <select id="dashYear" class="input"></select>
+            </div>
+            <div class="filter-group">
+              <label for="dashMonth">Month</label>
+              <select id="dashMonth" class="input"></select>
+            </div>
+            <div class="budget-pill" id="dashBudgetWrap">
+              <div class="budget-header">
+                <span>Monthly Budget Progress</span>
+                <strong id="dashBudgetText">₹0 / ₹0</strong>
+              </div>
+              <div class="progress-track">
+                <div id="dashBudgetBar" class="progress-fill" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="kpi-grid-5">
+            <article class="kpi-card kpi-purple">
+              <div class="kpi-label">My Total Monthly Spending</div>
+              <div class="kpi-value" id="kpiTotalSpending">₹0</div>
+              <div class="kpi-hint">Shared share + Personal expenses</div>
+            </article>
+            <article class="kpi-card kpi-blue">
+              <div class="kpi-label">My Total Shared Expenses</div>
+              <div class="kpi-value" id="kpiSharedSpending">₹0</div>
+              <div class="kpi-hint">Only Swathi's calculated share</div>
+            </article>
+            <article class="kpi-card kpi-red clickable" id="cardPendingPay" title="View in My Settlements">
+              <div class="kpi-label">My Pending Amount to Pay</div>
+              <div class="kpi-value" id="kpiPendingPay">₹0</div>
+              <div class="kpi-hint" id="kpiPendingPayHint">Pending to roommates</div>
+            </article>
+            <article class="kpi-card kpi-green clickable" id="cardOthersOwe" title="View in My Settlements">
+              <div class="kpi-label">Amount Others Owe Me</div>
+              <div class="kpi-value" id="kpiOthersOwe">₹0</div>
+              <div class="kpi-hint" id="kpiOthersOweHint">Pending receivables</div>
+            </article>
+            <article class="kpi-card kpi-lavender">
+              <div class="kpi-label">My Total Personal Expenses</div>
+              <div class="kpi-value" id="kpiPersonalSpending">₹0</div>
+              <div class="kpi-hint">100% Swathi's own items</div>
+            </article>
+          </div>
+
+          <div class="dashboard-grid">
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h2>My Category Breakdown</h2>
+                  <p class="muted">Swathi's spending distribution for selected period</p>
+                </div>
+                <button class="btn btn-ghost btn-sm" data-goto="analytics">Full Analytics →</button>
+              </div>
+              <div class="dash-chart-split">
+                <div id="dashPieChart" class="chart-box-sm"></div>
+                <div id="dashCategoryBars" class="category-bars"></div>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h2>My Pending Settlements</h2>
+                  <p class="muted">Only balances involving Swathi</p>
+                </div>
+                <button class="btn btn-ghost btn-sm" data-goto="settlements">Manage All →</button>
+              </div>
+              <div id="dashPendingList" class="settlement-mini-list"></div>
+            </section>
+          </div>
+
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h2>Recent Expenses (My Share)</h2>
+                <p class="muted">Latest entries in selected period</p>
+              </div>
+              <button class="btn btn-ghost btn-sm" data-goto="history">View History →</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Expense Name</th>
+                    <th>Category</th>
+                    <th>Paid By</th>
+                    <th class="num">Total Bill</th>
+                    <th class="num">My Share</th>
+                    <th>My Status</th>
+                  </tr>
+                </thead>
+                <tbody id="dashRecentBody"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <!-- VIEW 2: ADD EXPENSE -->
+        <section id="view-add-expense" class="view">
+          <div class="add-expense-layout">
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Record New Expense</h2>
+                  <p class="muted">Enter the full bill — Swathi's exact share and settlements are calculated automatically.</p>
+                </div>
+              </div>
+
+              <div class="preset-chips" aria-label="Quick expense presets">
+                <span class="preset-label">Quick fill:</span>
+                <button type="button" class="chip" data-preset="Rent" data-cat="Rent">Rent</button>
+                <button type="button" class="chip" data-preset="Groceries" data-cat="Groceries">Groceries</button>
+                <button type="button" class="chip" data-preset="Electricity Bill" data-cat="Electricity">Electricity</button>
+                <button type="button" class="chip" data-preset="Water Cans" data-cat="Water">Water</button>
+                <button type="button" class="chip" data-preset="Gas Cylinder" data-cat="Gas">Gas</button>
+                <button type="button" class="chip" data-preset="Wi-Fi Internet" data-cat="Internet">Internet</button>
+                <button type="button" class="chip" data-preset="Food Order" data-cat="Food">Food</button>
+                <button type="button" class="chip" data-preset="House Cleaning" data-cat="Cleaning">Cleaning</button>
+              </div>
+
+              <form id="addExpenseForm" class="expense-form" novalidate></form>
+            </section>
+
+            <aside class="card preview-card">
+              <div class="card-header">
+                <div>
+                  <h2>Swathi's Impact Preview</h2>
+                  <p class="muted">Live calculation before saving</p>
+                </div>
+              </div>
+              <div id="addPreviewBody" class="preview-body"></div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- VIEW 3: EXPENSE HISTORY -->
+        <section id="view-history" class="view">
+          <section class="card filter-bar">
+            <div class="filter-group">
+              <label for="histYear">Year</label>
+              <select id="histYear" class="input"></select>
+            </div>
+            <div class="filter-group">
+              <label for="histMonth">Month</label>
+              <select id="histMonth" class="input"></select>
+            </div>
+            <div class="filter-group">
+              <label for="histCategory">Category</label>
+              <select id="histCategory" class="input"></select>
+            </div>
+            <div class="filter-group">
+              <label for="histPaidBy">Paid By</label>
+              <select id="histPaidBy" class="input">
+                <option value="all">All Members</option>
+                <option value="Swathi">Swathi</option>
+                <option value="Vaishali">Vaishali</option>
+                <option value="Kaviya">Kaviya</option>
+                <option value="Elakiya">Elakiya</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label for="histType">Expense Type</label>
+              <select id="histType" class="input">
+                <option value="all">All Types</option>
+                <option value="shared">Shared Expense</option>
+                <option value="personal">Personal Expense</option>
+              </select>
+            </div>
+            <div class="filter-group filter-search">
+              <label for="histSearch">Search</label>
+              <input id="histSearch" type="search" class="input" placeholder="Search expense..." />
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-header wrap-gap">
+              <div>
+                <h2>Expense History</h2>
+                <p class="muted" id="histSummaryText">Loading expenses...</p>
+              </div>
+              <div class="btn-row">
+                <button id="exportCsvBtn" class="btn btn-soft">Export CSV</button>
+                <button id="exportXlsxBtn" class="btn btn-soft-purple">Export Excel (.xlsx)</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Expense Name</th>
+                    <th>Category</th>
+                    <th class="num">Total Bill</th>
+                    <th>Paid By</th>
+                    <th class="num">My Share</th>
+                    <th>My Payment Status</th>
+                    <th class="actions-col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="historyTableBody"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <!-- VIEW 4: MY SETTLEMENTS -->
+        <section id="view-settlements" class="view">
+          <div class="kpi-grid-3">
+            <article class="kpi-card kpi-red">
+              <div class="kpi-label">Pending Amount I Need to Pay</div>
+              <div class="kpi-value" id="settleToPay">₹0</div>
+              <div class="kpi-hint" id="settlePaidTotal">Already paid: ₹0</div>
+            </article>
+            <article class="kpi-card kpi-green">
+              <div class="kpi-label">Pending Amount Others Owe Me</div>
+              <div class="kpi-value" id="settleReceivable">₹0</div>
+              <div class="kpi-hint" id="settleReceivedTotal">Already received: ₹0</div>
+            </article>
+            <article class="kpi-card kpi-purple">
+              <div class="kpi-label">My Net Pending Balance</div>
+              <div class="kpi-value" id="settleNet">₹0</div>
+              <div class="kpi-hint">Receivable minus Payable</div>
+            </article>
+          </div>
+
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h2>My Pending Balance by Roommate</h2>
+                <p class="muted">Strictly Swathi's position with each housemate (never shows their balances with each other)</p>
+              </div>
+            </div>
+            <div id="memberBalanceGrid" class="member-balance-grid"></div>
+          </section>
+
+          <section class="card filter-bar">
+            <div class="filter-group">
+              <label for="settleYear">Year</label>
+              <select id="settleYear" class="input"></select>
+            </div>
+            <div class="filter-group">
+              <label for="settleMonth">Month</label>
+              <select id="settleMonth" class="input"></select>
+            </div>
+            <div class="filter-group">
+              <label for="settleDirection">Direction</label>
+              <select id="settleDirection" class="input">
+                <option value="all">All (Pay &amp; Receive)</option>
+                <option value="payable">I Need to Pay</option>
+                <option value="receivable">Others Owe Me</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label for="settleStatus">Status</label>
+              <select id="settleStatus" class="input">
+                <option value="all">All Statuses</option>
+                <option value="pending">Pending Only</option>
+                <option value="settled">Settled (Paid / Received)</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label for="settleMember">Roommate</label>
+              <select id="settleMember" class="input">
+                <option value="all">All Roommates</option>
+                <option value="Vaishali">Vaishali</option>
+                <option value="Kaviya">Kaviya</option>
+                <option value="Elakiya">Elakiya</option>
+              </select>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h2>Settlement Ledger (Swathi Only)</h2>
+                <p class="muted">Marking a settlement as Paid or Received updates your pending balance without changing original expense totals.</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Expense Date</th>
+                    <th>Expense Name</th>
+                    <th>Type</th>
+                    <th>Roommate</th>
+                    <th class="num">Amount</th>
+                    <th>Status</th>
+                    <th>Payment Date</th>
+                    <th class="actions-col">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="settlementsTableBody"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <!-- VIEW 5: MONTHLY ANALYTICS -->
+        <section id="view-analytics" class="view">
+          <section class="card filter-bar">
+            <div class="filter-group">
+              <label for="anaYear">Year</label>
+              <select id="anaYear" class="input"></select>
+            </div>
+            <div class="filter-group">
+              <label for="anaMonth">Month</label>
+              <select id="anaMonth" class="input"></select>
+            </div>
+          </section>
+
+          <div class="kpi-grid-4">
+            <article class="kpi-card kpi-purple">
+              <div class="kpi-label">My Period Total Spending</div>
+              <div class="kpi-value" id="anaTotalSpending">₹0</div>
+              <div class="kpi-hint">Swathi's personal + shared share</div>
+            </article>
+            <article class="kpi-card kpi-blue">
+              <div class="kpi-label">Month-to-Month Comparison</div>
+              <div class="kpi-value" id="anaMomDiff">—</div>
+              <div class="kpi-hint" id="anaMomHint">Select a specific month to compare</div>
+            </article>
+            <article class="kpi-card kpi-red">
+              <div class="kpi-label">Highest Spending Category</div>
+              <div class="kpi-value" id="anaHighestCat">—</div>
+              <div class="kpi-hint" id="anaHighestAmt">₹0</div>
+            </article>
+            <article class="kpi-card kpi-green">
+              <div class="kpi-label">Lowest Spending Category</div>
+              <div class="kpi-value" id="anaLowestCat">—</div>
+              <div class="kpi-hint" id="anaLowestAmt">₹0</div>
+            </article>
+          </div>
+
+          <div class="analytics-charts-grid">
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Spending by Category (Pie Chart)</h2>
+                  <p class="muted">Which category consumes most of my money</p>
+                </div>
+              </div>
+              <div id="anaPieChart" class="chart-box"></div>
+            </section>
+
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Monthly Spending Comparison (Bar Chart)</h2>
+                  <p class="muted">Swathi's shared vs personal spending each month</p>
+                </div>
+              </div>
+              <div id="anaBarChart" class="chart-box"></div>
+            </section>
+          </div>
+
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h2>Spending Trend Over Time (Line Chart)</h2>
+                <p class="muted">Swathi's monthly total spending trajectory</p>
+              </div>
+            </div>
+            <div id="anaLineChart" class="chart-box chart-wide"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h2>Category-wise Summary Table</h2>
+                <p class="muted">Automatic breakdown &amp; total of Swathi's spending</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Category</th>
+                    <th class="num">Items</th>
+                    <th class="num">My Shared Share</th>
+                    <th class="num">My Personal</th>
+                    <th class="num">My Spending</th>
+                    <th class="num">Share %</th>
+                  </tr>
+                </thead>
+                <tbody id="anaCategoryTableBody"></tbody>
+                <tfoot id="anaCategoryTableFoot"></tfoot>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <!-- VIEW 6: SETTINGS -->
+        <section id="view-settings" class="view">
+          <div class="settings-grid">
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Household &amp; Swathi's Preferences</h2>
+                  <p class="muted">Personal budget target and default sharing members</p>
+                </div>
+              </div>
+              <form id="settingsForm" class="settings-form">
+                <div class="field">
+                  <label>Primary User</label>
+                  <input type="text" class="input" value="Swathi (Me — Primary Account)" disabled />
+                </div>
+                <div class="field">
+                  <label>Rental House Members</label>
+                  <div class="member-pills-static">
+                    <span class="pill-badge pill-purple">Swathi (Me)</span>
+                    <span class="pill-badge pill-neutral">Vaishali</span>
+                    <span class="pill-badge pill-neutral">Kaviya</span>
+                    <span class="pill-badge pill-neutral">Elakiya</span>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="settingBudget">My Monthly Budget Target (₹)</label>
+                  <input id="settingBudget" type="number" min="0" step="100" class="input" required />
+                </div>
+                <div class="field">
+                  <label>Default "Shared Among" Selection</label>
+                  <div id="settingDefaultMembers" class="checkbox-pills"></div>
+                </div>
+                <button type="submit" class="btn btn-primary">Save Preferences</button>
+              </form>
+            </section>
+
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Expense Categories</h2>
+                  <p class="muted">Add custom categories for your household expenses</p>
+                </div>
+              </div>
+              <form id="addCategoryForm" class="inline-form">
+                <input id="newCategoryInput" type="text" class="input" placeholder="New category name (e.g. Laundry)" maxlength="40" required />
+                <button type="submit" class="btn btn-primary">Add</button>
+              </form>
+              <div id="categoriesList" class="categories-list"></div>
+            </section>
+
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Export &amp; Data Management</h2>
+                  <p class="muted">Backup your records or restore sample data</p>
+                </div>
+              </div>
+              <div class="data-actions-stack">
+                <button id="settingsExportCsv" class="btn btn-soft">Download Full CSV Backup</button>
+                <button id="settingsExportXlsx" class="btn btn-soft-purple">Download Full Excel (.xlsx) Workbook</button>
+                <hr class="divider" />
+                <button id="resetSampleBtn" class="btn btn-outline">Restore Realistic Sample Data</button>
+                <button id="clearDataBtn" class="btn btn-danger-soft">Clear All Expenses &amp; Settlements</button>
+              </div>
+            </section>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Edit Expense Modal -->
+  <div id="editModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="editModalTitle">Edit Expense</h2>
+        <button id="closeEditModal" class="icon-btn" aria-label="Close modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="editExpenseForm" class="expense-form" novalidate></form>
+        <div id="editPreviewBody" class="preview-inline"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="confirmModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2 id="confirmTitle">Confirm Action</h2>
+        <button id="closeConfirmModal" class="icon-btn" aria-label="Close modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmMessage" class="confirm-msg"></p>
+        <div class="modal-footer">
+          <button id="confirmCancelBtn" class="btn btn-outline">Cancel</button>
+          <button id="confirmOkBtn" class="btn btn-danger">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="./charts.js"></script>
+  <script src="./local_store.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
