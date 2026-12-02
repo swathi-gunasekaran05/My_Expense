@@ -225,5 +225,6 @@ def api_export_xlsx(
     )
 
 
-app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
-app.mount("/", StaticFiles(directory=str(STATIC_DIR), html=True), name="frontend")
+if STATIC_DIR.is_dir():
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+    app.mount("/", StaticFiles(directory=str(STATIC_DIR), html=True), name="frontend")
