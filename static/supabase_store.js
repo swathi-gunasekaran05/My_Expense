@@ -801,3 +801,4 @@
 
   window.SupabaseExpenseStore = { request, exportCsv, exportExcel };
 })();
+

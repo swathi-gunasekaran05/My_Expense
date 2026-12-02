@@ -751,3 +751,4 @@ def reset_to_sample_data() -> None:
             if pd:
                 st = "paid" if s["direction"] == "payable" else "received"
                 update_settlement_status(s["id"], SettlementAction(status=st, payment_date=pd))
+
